@@ -91,7 +91,7 @@
       font-family: 'Oswald', sans-serif;
       font-size: 52px;
       font-weight: 700;
-      font-style: italic;
+      font-style: normal; /* เปลี่ยนเป็นตัวตรง ไม่เอียง */
       color: #ffffff;
       letter-spacing: -1px;
       line-height: 1;
@@ -269,7 +269,6 @@
         <div class="btn-row">
           <button class="btn-serve" onclick="setServe('home')">🎾 ลูกเสิร์ฟ</button>
           <button onclick="addSet('home')">+1 เซ็ต</button>
-          <!-- ปุ่มลบเซ็ตฝั่งซ้าย -->
           <button onclick="minusSet('home')">-1 เซ็ต</button>
         </div>
       </div>
@@ -287,7 +286,6 @@
         <div class="btn-row">
           <button class="btn-serve" onclick="setServe('away')">🎾 ลูกเสิร์ฟ</button>
           <button onclick="addSet('away')">+1 เซ็ต</button>
-          <!-- ปุ่มลบเซ็ตฝั่งขวา -->
           <button onclick="minusSet('away')">-1 เซ็ต</button>
         </div>
       </div>
@@ -347,17 +345,8 @@
     }
 
     function minusPoint(team) { if (match[team].score > 0) { match[team].score--; render(); } }
-    
     function addSet(team) { match[team].sets++; render(); }
-    
-    // ฟังก์ชันลบเซ็ต (ป้องกันไม่ให้ติดลบ)
-    function minusSet(team) { 
-      if (match[team].sets > 0) { 
-        match[team].sets--; 
-        render(); 
-      } 
-    }
-
+    function minusSet(team) { if (match[team].sets > 0) { match[team].sets--; render(); } }
     function setServe(team) { match.home.serve = (team === 'home'); match.away.serve = (team === 'away'); render(); }
 
     function updateAllInfo() {
