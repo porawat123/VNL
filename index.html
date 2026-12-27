@@ -1,17 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VNL Scoreboard - Custom Stretch</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VNL 2026 Broadcast Scoreboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --rotate-deg: 35deg;
-      --scale-val: 1.15;
-      --perspective-val: 300px;
+      --scale-val: 1.4;
+      --perspective-val: 150px;
+      --home-jersey: #d92626;
+      --away-jersey: #4a89dc;
+      --flag-sat: 1.45;
+      --flag-contrast: 1.15;
+      --flag-brightness: 1.08;
     }
 
     * {
@@ -19,6 +24,7 @@
       margin: 0;
       padding: 0;
       font-family: 'Oswald', sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -27,71 +33,325 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-top: 40px;
-      color: #fff;
+      padding-top: 72px;
+      padding-bottom: 48px;
+      color: #ffffff;
+      transition: background 0.25s ease;
+      overflow-x: hidden;
     }
 
+    /* Stage Background Modes */
+    body.stage-studio {
+      background-color: #0d0d11;
+      background-image: radial-gradient(circle at 50% 18%, #261447 0%, #0d0d11 60%);
+    }
+
+    body.stage-greenscreen {
+      background-color: #00ff00 !important;
+      background-image: none !important;
+    }
+
+    body.stage-transparent {
+      background-color: #cbd5e1;
+      background-image:
+        linear-gradient(45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(-45deg, #94a3b8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #94a3b8 75%),
+        linear-gradient(-45deg, transparent 75%, #94a3b8 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    /* Top Stage Toolbar */
+    .stage-toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(13, 13, 17, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #5a38b5;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #00e5ff;
+      text-transform: uppercase;
+    }
+
+    .toolbar-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      background: #1f1442;
+      color: #e2e8f0;
+      border: 1px solid #5a38b5;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .mode-btn:hover { background: #362075; }
+
+    .mode-btn.active {
+      background: #00e5ff;
+      color: #09001c;
+      border-color: #00e5ff;
+    }
+
+    .mode-btn.green-btn.active {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #22c55e;
+    }
+
+    .mode-btn.hide-panel-btn {
+      background: #e91e63;
+      border-color: #ff5c8d;
+      color: #ffffff;
+    }
+
+    /* Floating Show Control Panel Button */
+    .floating-show-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background: rgba(18, 9, 61, 0.95);
+      color: #00e5ff;
+      border: 2px solid #00e5ff;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      display: none;
+      touch-action: manipulation;
+    }
+
+    .floating-show-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Scoreboard Wrapper */
     .vnl-scoreboard-wrapper {
-      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));
-      transform: scale(1.1);
-      margin-bottom: 30px;
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.65));
+      margin-top: 20px;
+      margin-bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      overflow: visible;
     }
 
+    .vnl-scaler {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: center top;
+    }
+
+    /* Automatic Match-State Badge */
+    .match-state-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 18px;
+      margin-bottom: 8px;
+      transform: translateY(6px) scale(0.94);
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .match-state-badge span {
+      display: inline-block;
+    }
+
+    .match-state-badge.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .match-state-badge.state-deuce {
+      background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+      border-color: #fde68a;
+    }
+
+    .match-state-badge.state-setpoint {
+      background: linear-gradient(90deg, #0284c7, #00e5ff, #0284c7);
+      border-color: #bae6fd;
+      color: #09001c;
+    }
+
+    .match-state-badge.state-matchpoint {
+      background: linear-gradient(90deg, #be123c, #f43f5e, #be123c);
+      border-color: #fecdd3;
+      animation: matchPointPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes matchPointPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.95); }
+    }
+
+    /* Main Straight Rectangular VNL Scoreboard Bar */
     .vnl-bar {
+      display: inline-flex;
+      width: max-content;
+      align-items: stretch;
+      height: 68px;
+      position: relative;
+      border-top: 1px solid rgba(255, 255, 255, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+      overflow: visible;
+    }
+
+    /* Straight Flag Frame */
+    .flag-box {
+      width: 110px;
+      height: 100%;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      background: #000000;
+      z-index: 2;
+    }
+
+    .team-left .flag-box {
+      border-right: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .team-right .flag-box {
+      border-left: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .flag-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.12) 100%);
+      z-index: 3;
+    }
+
+    .flag-inner {
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
-      background: linear-gradient(180deg, #18093d 0%, #2f1266 50%, #150638 100%);
-      border: 2px solid #5a38b5;
-      border-bottom: 4px solid #00e5ff;
-      border-radius: 4px;
-      height: 70px;
-      overflow: visible; 
-      position: relative;
+      justify-content: center;
     }
 
+    .flag-inner svg,
+    .flag-inner img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      filter:
+        saturate(var(--flag-sat))
+        contrast(var(--flag-contrast))
+        brightness(var(--flag-brightness));
+      transition: filter 0.15s ease;
+    }
+
+    .flag-inner img.custom-flag-img {
+      object-fit: contain;
+      padding: 4px;
+      background: transparent;
+    }
+
+    /* Team Sections (Purple-to-Magenta VNL Gradients) */
     .team-section {
       display: flex;
       align-items: center;
       height: 100%;
       position: relative;
+      flex-shrink: 0;
+      overflow: visible;
     }
 
-    .team-left { padding-left: 10px; padding-right: 15px; }
-    .team-right { padding-left: 15px; padding-right: 10px; flex-direction: row-reverse; }
+    .team-left {
+      background: linear-gradient(95deg, #6d285f 0%, #501f73 48%, #2b135c 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+    }
 
-    .flag-box {
-      width: 48px;
-      height: 34px;
-      border-radius: 2px;
-      overflow: hidden;
-      border: 1.5px solid rgba(255,255,255,0.4);
+    .team-right {
+      background: linear-gradient(95deg, #2b135c 0%, #501f73 52%, #6d285f 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Thin Bottom Jersey Accent Stripes */
+    .jersey-stripe {
+      position: absolute;
+      bottom: -5px;
+      height: 5px;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: background-color 0.3s ease;
+    }
+
+    .team-left .jersey-stripe {
+      left: 110px;
+      right: 0;
+      background-color: var(--home-jersey);
+    }
+
+    .team-right .jersey-stripe {
+      left: 0;
+      right: 110px;
+      background-color: var(--away-jersey);
+    }
+
+    .team-code-wrap {
       display: flex;
-      justify-content: center;
       align-items: center;
-      background: #222;
-      z-index: 1;
+      justify-content: center;
+      padding: 0 14px;
+      min-width: 112px;
+      height: 100%;
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
     }
-
-    .flag-box img { width: 100%; height: 100%; object-fit: cover; }
-
-    .ball-icon {
-      width: 22px;
-      height: 22px;
-      margin: 0 8px;
-      background: #ffd600;
-      border-radius: 50%;
-      border: 1.5px solid #ffffff;
-      opacity: 0;
-      visibility: hidden;
-      z-index: 1;
-    }
-    .ball-icon.active { opacity: 1; visibility: visible; }
 
     .team-code {
       font-family: 'Oswald', sans-serif;
-      font-size: 52px;
+      font-size: 50px;
       font-weight: 700;
-      font-style: normal; /* เปลี่ยนเป็นตัวตรง ไม่เอียง */
       color: #ffffff;
       letter-spacing: -1px;
       line-height: 1;
@@ -100,13 +360,12 @@
       display: inline-block;
       min-width: 90px;
       text-align: center;
-      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      z-index: 10;
-      position: relative;
-      height: 60px;
-      margin-top: 10px;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      height: 55px;
+      margin-top: 4px;
     }
 
+    /* Exact perspective logic from your code */
     .team-left .team-code.point-anim {
       transform: perspective(var(--perspective-val)) rotateY(calc(-1 * var(--rotate-deg))) scale(var(--scale-val)) !important;
       transform-origin: right center;
@@ -117,56 +376,297 @@
       transform-origin: left center;
     }
 
+    /* Serve Indicator Ball (Real 3D Canvas Sphere with Random Rolling Direction) */
+    .ball-icon {
+      position: relative;
+      z-index: 5;
+      width: 26px;
+      height: 26px;
+      margin: 0 9px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      box-shadow: none !important;
+      flex-shrink: 0;
+    }
+
+    .ball-icon canvas {
+      width: 24px;
+      height: 24px;
+      display: block;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .ball-icon.active canvas {
+      opacity: 1;
+    }
+
+    /* Stacked SETS Column */
     .sets-box {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      margin: 0 12px;
-      z-index: 1;
+      min-width: 52px;
+      height: 100%;
+      padding: 0 10px;
+      background: rgba(14, 8, 42, 0.42);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 3;
     }
-    .sets-label { font-size: 11px; font-weight: 700; color: #00e5ff; margin-bottom: -2px; }
-    .sets-score { font-size: 34px; font-weight: 700; color: #ffffff; line-height: 1; }
 
+    .sets-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #c4b5fd;
+      line-height: 1;
+      margin-bottom: 1px;
+    }
+
+    .sets-score {
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Center Score & Stylized VNL Ribbon Panel */
     .score-center {
       display: flex;
       align-items: center;
-      background: linear-gradient(180deg, #09001c 0%, #15023a 100%);
+      justify-content: center;
+      gap: 10px;
       padding: 0 16px;
       height: 100%;
-      border-left: 2px solid #5a38b5;
-      border-right: 2px solid #5a38b5;
-      z-index: 1;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 4;
+      background: linear-gradient(105deg, #8e2461 0%, #6f2076 48%, #471c7c 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.3);
+      border-right: 1px solid rgba(255, 255, 255, 0.3);
     }
-    .current-score { font-size: 52px; font-weight: 700; color: #ffffff; min-width: 45px; text-align: center; line-height: 1; }
-    .score-divider { font-size: 36px; font-weight: 700; color: #00e5ff; margin: 0 6px; }
 
+    .score-container {
+      position: relative;
+      height: 44px;
+      min-width: 44px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .current-score {
+      font-size: 36px;
+      font-weight: 700;
+      color: #ffffff;
+      width: 100%;
+      text-align: center;
+      line-height: 1;
+      position: absolute;
+      left: 0;
+      top: 4px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .anim-out-up {
+      animation: slideOutUp 0.55s cubic-bezier(0.25, 1, 0.3, 1) forwards;
+    }
+
+    .anim-in-up {
+      animation: slideInUp 0.55s cubic-bezier(0.25, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideOutUp {
+      0% { transform: translateY(0%); opacity: 1; }
+      100% { transform: translateY(-130%); opacity: 0; }
+    }
+
+    @keyframes slideInUp {
+      0% { transform: translateY(130%); opacity: 0; }
+      100% { transform: translateY(0%); opacity: 1; }
+    }
+
+    /* Stylized VNL Ribbon SVG Logo */
+    .vnl-logo-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 68px;
+      height: 40px;
+    }
+
+    .vnl-logo-wrap svg {
+      width: 68px;
+      height: 40px;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Animated Video Challenge Banner */
+    .challenge-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 6px 22px;
+      border-radius: 3px;
+      transform: translateY(-8px) scale(0.95);
+      border-bottom: 3px solid #fde047;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .challenge-banner.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .challenge-inner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .challenge-team-pill {
+      padding: 2px 9px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .challenge-status-text {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    /* Control Panel */
     .control-panel {
       background: rgba(18, 9, 61, 0.95);
       border: 2px solid #5a38b5;
       border-radius: 12px;
       padding: 18px;
-      color: white;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-      max-width: 600px;
-      width: 90%;
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      max-width: 680px;
+      width: 94%;
     }
 
-    .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
-    .team-card { background: rgba(255,255,255,0.06); padding: 12px; border-radius: 8px; }
-    .team-card h3 { font-size: 14px; color: #00e5ff; margin-bottom: 8px; }
+    .control-panel.hidden {
+      display: none;
+    }
 
-    .input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 580px) {
+      .panel-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-card {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .team-card h3 {
+      font-size: 14px;
+      color: #00e5ff;
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .upload-label {
+      flex: 1;
+      background: #1f1442;
+      color: #e2e8f0;
+      border: 1px dashed #00e5ff;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .upload-label:hover {
+      background: #362075;
+    }
+
+    .upload-label input[type="file"] {
+      display: none;
+    }
+
+    .btn-clear-img {
+      background: #334155;
+      color: #e2e8f0;
+      padding: 6px 9px;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
     input[type="text"] {
       background: #0d0426;
       border: 1px solid #5a38b5;
       border-radius: 4px;
-      color: #fff;
+      color: #ffffff;
       padding: 6px 10px;
       font-size: 14px;
-      font-weight: bold;
+      font-weight: 700;
       width: 100%;
       text-transform: uppercase;
+    }
+
+    input[type="color"] {
+      width: 46px;
+      height: 32px;
+      border: 1px solid #5a38b5;
+      border-radius: 4px;
+      background: #0d0426;
+      cursor: pointer;
+      padding: 2px;
+      flex-shrink: 0;
     }
 
     .custom-stretch-box {
@@ -176,82 +676,222 @@
       padding: 12px;
       margin-bottom: 15px;
     }
-    .custom-stretch-box h4 { font-size: 13px; color: #00e5ff; margin-bottom: 10px; text-transform: uppercase; }
-    
-    .slider-group { margin-bottom: 8px; }
-    .slider-group label { display: flex; justify-content: space-between; font-size: 12px; color: #ccc; margin-bottom: 2px; }
-    input[type="range"] { width: 100%; accent-color: #00e5ff; cursor: pointer; }
 
-    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    button {
-      background: #5a38b5;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      padding: 6px 10px;
-      font-weight: bold;
+    .custom-stretch-box h4 {
+      font-size: 13px;
+      color: #00e5ff;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .slider-group { margin-bottom: 8px; }
+    .slider-group:last-child { margin-bottom: 0; }
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
       font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #00e5ff;
       cursor: pointer;
     }
+
+    .challenge-control-box {
+      background: rgba(255, 179, 0, 0.06);
+      border: 1px solid rgba(255, 179, 0, 0.45);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+    }
+
+    .challenge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .challenge-header h4 {
+      font-size: 13px;
+      color: #ffd54f;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    button {
+      background: #5a38b5;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
     button:hover { background: #734beb; }
-    .btn-point { background: #00b0ff; color: #000; flex: 1; padding: 8px; font-size: 13px; }
-    .btn-serve { background: #ffb300; color: #000; }
-    .global-actions { display: flex; gap: 8px; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+    .btn-point { background: #00b0ff; color: #000000; flex: 1; padding: 8px; font-size: 13px; }
+    .btn-perspective { background: #e91e63; color: #ffffff; flex: 1; }
+    .btn-serve { background: #ffb300; color: #000000; flex: 1; }
+    .btn-chal-req { background: #d97706; color: #ffffff; flex: 1; }
+    .btn-chal-ok { background: #059669; color: #ffffff; flex: 1; }
+    .btn-chal-fail { background: #be123c; color: #ffffff; width: 100%; }
+    .btn-chal-hide { background: #334155; color: #e2e8f0; padding: 4px 10px; font-size: 11px; }
+
+    .global-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 12px;
+    }
+
+    .btn-swap { background: #0ea5e9; color: #09001c; padding: 8px 14px; }
+    .btn-swap:hover { background: #38bdf8; }
     .btn-reset { background: #d50000; padding: 8px 16px; margin-left: auto; }
   </style>
 </head>
-<body>
+<body class="stage-studio">
 
-  <div class="vnl-scoreboard-wrapper">
-    <div class="vnl-bar">
-      
-      <div class="team-section team-left">
-        <div class="flag-box"><img id="flag-home" src="https://flagcdn.com/w80/th.png" alt="THA"></div>
-        <div id="ball-home" class="ball-icon active"></div>
-        <div id="code-home" class="team-code point-anim">THA</div>
-        <div class="sets-box">
-          <span class="sets-label">SETS</span>
-          <span id="sets-home" class="sets-score">0</span>
+  <!-- TOP STAGE TOOLBAR -->
+  <header class="stage-toolbar">
+    <div class="toolbar-title">VNL 2026 Broadcast Scoreboard</div>
+    <div class="toolbar-buttons">
+      <button id="btn-stage-studio" class="mode-btn active" onclick="setStageMode('studio')">Dark Studio</button>
+      <button id="btn-stage-green" class="mode-btn green-btn" onclick="setStageMode('greenscreen')">Green Screen</button>
+      <button id="btn-stage-trans" class="mode-btn" onclick="setStageMode('transparent')">Transparent</button>
+      <button class="mode-btn hide-panel-btn" onclick="toggleControlPanel(false)">Hide Panel</button>
+    </div>
+  </header>
+
+  <!-- FLOATING SHOW PANEL BUTTON -->
+  <button id="floating-show-btn" class="floating-show-btn" onclick="toggleControlPanel(true)">
+    Show Panel
+  </button>
+
+  <!-- SCOREBOARD WRAPPER -->
+  <div class="vnl-scoreboard-wrapper" id="scoreboard-wrapper">
+    <div class="vnl-scaler" id="vnl-scaler">
+
+      <!-- Automatic Match-State Badge -->
+      <div id="match-state-badge" class="match-state-badge"><span>DEUCE</span></div>
+
+      <!-- Straight Rectangular VNL Scoreboard Bar -->
+      <div class="vnl-bar" id="vnl-bar">
+
+        <!-- HOME TEAM (BEL) -->
+        <div class="team-section team-left">
+          <div class="flag-box">
+            <div class="flag-inner" id="flag-home-inner"></div>
+          </div>
+          <div id="ball-home" class="ball-icon">
+            <canvas id="canvas-ball-home" width="64" height="64"></canvas>
+          </div>
+          <div class="team-code-wrap">
+            <div id="code-home" class="team-code">BEL</div>
+          </div>
+          <div class="sets-box">
+            <span class="sets-label">SETS</span>
+            <span id="sets-home" class="sets-score">0</span>
+          </div>
+          <div class="jersey-stripe"></div>
         </div>
+
+        <!-- CENTER SCORE & VNL RIBBON LOGO -->
+        <div class="score-center">
+          <div id="pts-home-container" class="score-container">
+            <span class="current-score">0</span>
+          </div>
+
+          <div class="vnl-logo-wrap" aria-label="VNL Logo">
+            <svg width="68" height="40" viewBox="0 0 110 56">
+              <defs>
+                <linearGradient id="vnl-ribbon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ff6b3d" />
+                  <stop offset="50%" stop-color="#f04438" />
+                  <stop offset="100%" stop-color="#c9184a" />
+                </linearGradient>
+              </defs>
+              <path d="M 10 10 L 22 46 L 36 10" fill="none" stroke="url(#vnl-ribbon-grad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M 46 46 L 46 10 L 68 46 L 68 10" fill="none" stroke="url(#vnl-ribbon-grad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M 80 10 L 80 46 L 100 46" fill="none" stroke="url(#vnl-ribbon-grad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <div id="pts-away-container" class="score-container">
+            <span class="current-score">0</span>
+          </div>
+        </div>
+
+        <!-- AWAY TEAM (CUB) -->
+        <div class="team-section team-right">
+          <div class="sets-box">
+            <span class="sets-label">SETS</span>
+            <span id="sets-away" class="sets-score">0</span>
+          </div>
+          <div class="team-code-wrap">
+            <div id="code-away" class="team-code">CUB</div>
+          </div>
+          <div id="ball-away" class="ball-icon active">
+            <canvas id="canvas-ball-away" width="64" height="64"></canvas>
+          </div>
+          <div class="flag-box">
+            <div class="flag-inner" id="flag-away-inner"></div>
+          </div>
+          <div class="jersey-stripe"></div>
+        </div>
+
       </div>
 
-      <div class="score-center">
-        <div id="pts-home" class="current-score">1</div>
-        <div class="score-divider">:</div>
-        <div id="pts-away" class="current-score">0</div>
-      </div>
-
-      <div class="team-section team-right">
-        <div class="flag-box"><img id="flag-away" src="https://flagcdn.com/w80/br.png" alt="BRA"></div>
-        <div id="ball-away" class="ball-icon"></div>
-        <div id="code-away" class="team-code">BRA</div>
-        <div class="sets-box">
-          <span class="sets-label">SETS</span>
-          <span id="sets-away" class="sets-score">0</span>
+      <!-- Animated Video Challenge Banner -->
+      <div id="challenge-banner" class="challenge-banner">
+        <div class="challenge-inner">
+          <span id="challenge-team-pill" class="challenge-team-pill">BEL</span>
+          <span id="challenge-status-text" class="challenge-status-text">VIDEO CHALLENGE REQUESTED</span>
         </div>
       </div>
 
     </div>
   </div>
 
-  <div class="control-panel">
-    
+  <!-- CONTROL PANEL -->
+  <div id="control-panel" class="control-panel">
+
     <div class="custom-stretch-box">
-      <h4>🎛️ ปรับแต่งระยะยืดตัวอักษร (Custom Stretch)</h4>
-      
+      <h4>ปรับแต่ง 3D Perspective &amp; ความสดสีธง (Flag Vibrancy)</h4>
+
       <div class="slider-group">
         <label>มุมเอียง (Rotate Y): <span id="val-rotate">35deg</span></label>
-        <input type="range" id="slider-rotate" min="0" max="60" value="35" oninput="adjustStretch()">
+        <input type="range" id="slider-rotate" min="0" max="60" value="35" oninput="adjustStretch()" />
       </div>
 
       <div class="slider-group">
-        <label>ขนาดการขยาย (Scale): <span id="val-scale">1.15</span></label>
-        <input type="range" id="slider-scale" min="1.0" max="1.8" step="0.05" value="1.15" oninput="adjustStretch()">
+        <label>ขนาดการขยาย (Scale): <span id="val-scale">1.4</span></label>
+        <input type="range" id="slider-scale" min="1.0" max="2.5" step="0.05" value="1.4" oninput="adjustStretch()" />
       </div>
 
       <div class="slider-group">
-        <label>ความลึกมิติ (Perspective): <span id="val-persp">300px</span></label>
-        <input type="range" id="slider-persp" min="100" max="600" step="10" value="300" oninput="adjustStretch()">
+        <label>ความลึกมิติ (Perspective): <span id="val-persp">150px</span></label>
+        <input type="range" id="slider-persp" min="100" max="600" step="10" value="150" oninput="adjustStretch()" />
+      </div>
+
+      <div class="slider-group">
+        <label>ความสดสีธง (Flag Vibrancy): <span id="val-flag-sat">1.45x</span></label>
+        <input type="range" id="slider-flag-sat" min="1.0" max="2.0" step="0.05" value="1.45" oninput="adjustFlagVibrancy()" />
       </div>
     </div>
 
@@ -259,50 +899,383 @@
       <div class="team-card">
         <h3>ทีมฝั่งซ้าย (HOME)</h3>
         <div class="input-row">
-          <input type="text" id="input-home-name" value="THA" oninput="updateAllInfo()">
-          <input type="text" id="input-home-country" value="th" oninput="updateAllInfo()">
+          <input type="text" id="input-home-name" value="BEL" oninput="updateAllInfo()" placeholder="BEL" />
+          <input type="text" id="input-home-country" value="be" oninput="updateAllInfo()" placeholder="be" />
+          <input type="color" id="input-home-jersey" value="#d92626" title="เลือกสีเสื้อ" oninput="updateAllInfo()" />
         </div>
-        <div class="btn-row" style="margin-bottom: 6px;">
+        <div class="upload-row">
+          <label class="upload-label" id="upload-label-home">
+            อัปโหลดรูปธง/โลโก้
+            <input type="file" id="input-home-flag-file" accept="image/*" onchange="uploadFlagImage('home', this)" />
+          </label>
+          <button type="button" class="btn-clear-img" onclick="clearFlagImage('home')">ล้างรูป</button>
+        </div>
+
+        <div class="btn-row">
           <button class="btn-point" onclick="addPoint('home')">+1 แต้ม</button>
           <button onclick="minusPoint('home')">-1 แต้ม</button>
         </div>
+
         <div class="btn-row">
-          <button class="btn-serve" onclick="setServe('home')">🎾 ลูกเสิร์ฟ</button>
-          <button onclick="addSet('home')">+1 เซ็ต</button>
-          <button onclick="minusSet('home')">-1 เซ็ต</button>
+          <button class="btn-perspective" onclick="togglePerspective('home')">เปิด/ปิด 3D</button>
+          <button class="btn-serve" onclick="setServe('home')">ลูกเสิร์ฟ</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:0;">
+          <button onclick="addSet('home')" style="flex:1;">+1 เซ็ต</button>
+          <button onclick="minusSet('home')" style="flex:1;">-1 เซ็ต</button>
         </div>
       </div>
 
       <div class="team-card">
         <h3>ทีมฝั่งขวา (AWAY)</h3>
         <div class="input-row">
-          <input type="text" id="input-away-name" value="BRA" oninput="updateAllInfo()">
-          <input type="text" id="input-away-country" value="br" oninput="updateAllInfo()">
+          <input type="text" id="input-away-name" value="CUB" oninput="updateAllInfo()" placeholder="CUB" />
+          <input type="text" id="input-away-country" value="cu" oninput="updateAllInfo()" placeholder="cu" />
+          <input type="color" id="input-away-jersey" value="#4a89dc" title="เลือกสีเสื้อ" oninput="updateAllInfo()" />
         </div>
-        <div class="btn-row" style="margin-bottom: 6px;">
+        <div class="upload-row">
+          <label class="upload-label" id="upload-label-away">
+            อัปโหลดรูปธง/โลโก้
+            <input type="file" id="input-away-flag-file" accept="image/*" onchange="uploadFlagImage('away', this)" />
+          </label>
+          <button type="button" class="btn-clear-img" onclick="clearFlagImage('away')">ล้างรูป</button>
+        </div>
+
+        <div class="btn-row">
           <button class="btn-point" onclick="addPoint('away')">+1 แต้ม</button>
           <button onclick="minusPoint('away')">-1 แต้ม</button>
         </div>
+
         <div class="btn-row">
-          <button class="btn-serve" onclick="setServe('away')">🎾 ลูกเสิร์ฟ</button>
-          <button onclick="addSet('away')">+1 เซ็ต</button>
-          <button onclick="minusSet('away')">-1 เซ็ต</button>
+          <button class="btn-perspective" onclick="togglePerspective('away')">เปิด/ปิด 3D</button>
+          <button class="btn-serve" onclick="setServe('away')">ลูกเสิร์ฟ</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:0;">
+          <button onclick="addSet('away')" style="flex:1;">+1 เซ็ต</button>
+          <button onclick="minusSet('away')" style="flex:1;">-1 เซ็ต</button>
         </div>
       </div>
     </div>
 
+    <!-- Video Challenge Controls -->
+    <div class="challenge-control-box">
+      <div class="challenge-header">
+        <h4>Video Challenge Control</h4>
+        <button class="btn-chal-hide" onclick="hideChallenge()">Hide Challenge</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-chal-req" onclick="showChallenge('home', 'REQUESTED')">Challenge: <span id="chal-label-home">BEL</span></button>
+        <button class="btn-chal-req" onclick="showChallenge('away', 'REQUESTED')">Challenge: <span id="chal-label-away">CUB</span></button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-chal-ok" onclick="showChallenge(null, 'IN')">Success: IN</button>
+        <button class="btn-chal-ok" onclick="showChallenge(null, 'OUT')">Success: OUT</button>
+        <button class="btn-chal-ok" onclick="showChallenge(null, 'TOUCH')">Success: TOUCH</button>
+      </div>
+      <button class="btn-chal-fail" onclick="showChallenge(null, 'UNSUCCESSFUL')">Challenge Unsuccessful</button>
+    </div>
+
     <div class="global-actions">
       <button onclick="resetPoints()">รีเซ็ตแต้มเซ็ตนี้</button>
+      <button class="btn-swap" onclick="swapSides()">⇄ สลับฝั่ง</button>
       <button class="btn-reset" onclick="resetAll()">รีเซ็ตทั้งหมด</button>
     </div>
   </div>
 
   <script>
-    let match = {
-      home: { name: 'THA', country: 'th', score: 1, sets: 0, serve: true },
-      away: { name: 'BRA', country: 'br', score: 0, sets: 0, serve: false },
-      lastScored: 'home'
+    const VIVID_FLAGS = {
+      be: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect x="0" y="0" width="50" height="90" fill="#000000"/>
+             <rect x="50" y="0" width="50" height="90" fill="#FFE800"/>
+             <rect x="100" y="0" width="50" height="90" fill="#FF0000"/>
+           </svg>`,
+      cu: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#0038A8"/>
+             <rect y="18" width="150" height="18" fill="#FFFFFF"/>
+             <rect y="54" width="150" height="18" fill="#FFFFFF"/>
+             <polygon points="0,0 72,45 0,90" fill="#CE1126"/>
+             <polygon points="24,30 27.6,41 39,41 29.7,47.8 33.2,58.8 24,52 14.8,58.8 18.3,47.8 9,41 20.4,41" fill="#FFFFFF"/>
+           </svg>`,
+      cn: `<svg width="90" height="60" viewBox="0 0 90 60" preserveAspectRatio="xMidYMid slice">
+             <rect width="90" height="60" fill="#DE2910"/>
+             <g fill="#FFDE00">
+               <polygon points="15,6 17.02,12.22 23.56,12.22 18.27,16.06 20.29,22.28 15,18.44 9.71,22.28 11.73,16.06 6.44,12.22 12.98,12.22"/>
+               <polygon points="0,-3 0.71,-0.93 2.85,-0.93 1.12,0.35 1.76,2.43 0,1.15 -1.76,2.43 -1.12,0.35 -2.85,-0.93 -0.71,-0.93" transform="translate(30,6) rotate(23.04)"/>
+               <polygon points="0,-3 0.71,-0.93 2.85,-0.93 1.12,0.35 1.76,2.43 0,1.15 -1.76,2.43 -1.12,0.35 -2.85,-0.93 -0.71,-0.93" transform="translate(36,12) rotate(45.87)"/>
+               <polygon points="0,-3 0.71,-0.93 2.85,-0.93 1.12,0.35 1.76,2.43 0,1.15 -1.76,2.43 -1.12,0.35 -2.85,-0.93 -0.71,-0.93" transform="translate(36,21) rotate(69.95)"/>
+               <polygon points="0,-3 0.71,-0.93 2.85,-0.93 1.12,0.35 1.76,2.43 0,1.15 -1.76,2.43 -1.12,0.35 -2.85,-0.93 -0.71,-0.93" transform="translate(30,27) rotate(20.66)"/>
+             </g>
+           </svg>`,
+      th: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#ED1C24"/>
+             <rect y="15" width="150" height="60" fill="#FFFFFF"/>
+             <rect y="30" width="150" height="30" fill="#00247D"/>
+           </svg>`,
+      br: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#009C3B"/>
+             <polygon points="75,10 138,45 75,80 12,45" fill="#FFDF00"/>
+             <circle cx="75" cy="45" r="21" fill="#002776"/>
+             <path d="M55,41 Q75,51 96,47" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>
+           </svg>`,
+      jp: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#FFFFFF"/>
+             <circle cx="75" cy="45" r="26" fill="#E6002D"/>
+           </svg>`,
+      us: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#B22234"/>
+             <g fill="#FFFFFF">
+               <rect y="7" width="150" height="7"/><rect y="21" width="150" height="7"/>
+               <rect y="35" width="150" height="7"/><rect y="49" width="150" height="7"/>
+               <rect y="63" width="150" height="7"/><rect y="77" width="150" height="7"/>
+             </g>
+             <rect width="62" height="49" fill="#0038A8"/>
+             <g fill="#FFFFFF">
+               <circle cx="12" cy="10" r="2.2"/><circle cx="26" cy="10" r="2.2"/><circle cx="40" cy="10" r="2.2"/><circle cx="54" cy="10" r="2.2"/>
+               <circle cx="19" cy="20" r="2.2"/><circle cx="33" cy="20" r="2.2"/><circle cx="47" cy="20" r="2.2"/>
+               <circle cx="12" cy="30" r="2.2"/><circle cx="26" cy="30" r="2.2"/><circle cx="40" cy="30" r="2.2"/><circle cx="54" cy="30" r="2.2"/>
+               <circle cx="19" cy="40" r="2.2"/><circle cx="33" cy="40" r="2.2"/><circle cx="47" cy="40" r="2.2"/>
+             </g>
+           </svg>`,
+      it: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect x="0" width="50" height="90" fill="#009246"/>
+             <rect x="50" width="50" height="90" fill="#FFFFFF"/>
+             <rect x="100" width="50" height="90" fill="#CE2B37"/>
+           </svg>`,
+      pl: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect y="0" width="150" height="45" fill="#FFFFFF"/>
+             <rect y="45" width="150" height="45" fill="#DC143C"/>
+           </svg>`,
+      tr: `<svg width="150" height="90" viewBox="0 0 150 90" preserveAspectRatio="xMidYMid slice">
+             <rect width="150" height="90" fill="#E30A17"/>
+             <circle cx="58" cy="45" r="22" fill="#FFFFFF"/>
+             <circle cx="65" cy="45" r="17.5" fill="#E30A17"/>
+             <polygon points="88,45 97,42 97,51 88,48" fill="#FFFFFF"/>
+             <polygon points="94,35 96,43 104,43 97.5,48 100,56 94,51 88,56 90.5,48 84,43 92,43" fill="#FFFFFF"/>
+           </svg>`
     };
+
+    const match = {
+      home: { name: 'BEL', country: 'be', jersey: '#d92626', score: 0, sets: 0, serve: false, customFlag: '', customFlagName: '' },
+      away: { name: 'CUB', country: 'cu', jersey: '#4a89dc', score: 0, sets: 0, serve: true, customFlag: '', customFlagName: '' }
+    };
+
+    const currentScores = { home: -1, away: -1 };
+    let activeChallengeTeam = 'home';
+
+    /* =====================================================================
+       REAL 3D VOLLEYBALL SPHERE (CANVAS) MATCHING BROADCAST 3-PANEL SWIRL
+       ===================================================================== */
+    const ballState = {
+      rot: [1, 0, 0,  0, 1, 0,  0, 0, 1],
+      vx: 0.85,
+      vy: 1.15,
+      vz: 0.25,
+      tvx: 0.85,
+      tvy: 1.15,
+      tvz: 0.25,
+      nextChangeTime: 0,
+      lastTime: 0
+    };
+
+    function pickRandomBallDirection(now) {
+      const speed = 1.0 + Math.random() * 0.65;
+      const angle = Math.random() * Math.PI * 2;
+      ballState.tvx = Math.sin(angle) * speed;
+      ballState.tvy = Math.cos(angle) * speed;
+      ballState.tvz = (Math.random() - 0.5) * 0.65;
+      ballState.nextChangeTime = now + 2200 + Math.random() * 2400;
+    }
+
+    function mulMat3(a, b) {
+      return [
+        a[0]*b[0] + a[1]*b[3] + a[2]*b[6], a[0]*b[1] + a[1]*b[4] + a[2]*b[7], a[0]*b[2] + a[1]*b[5] + a[2]*b[8],
+        a[3]*b[0] + a[4]*b[3] + a[5]*b[6], a[3]*b[1] + a[4]*b[4] + a[5]*b[7], a[3]*b[2] + a[4]*b[5] + a[5]*b[8],
+        a[6]*b[0] + a[7]*b[3] + a[8]*b[6], a[6]*b[1] + a[7]*b[4] + a[8]*b[7], a[6]*b[2] + a[7]*b[5] + a[8]*b[8]
+      ];
+    }
+
+    function stepBallRotation(dt) {
+      const rx = ballState.vx * dt;
+      const ry = ballState.vy * dt;
+      const rz = ballState.vz * dt;
+
+      const cx = Math.cos(rx), sx = Math.sin(rx);
+      const cy = Math.cos(ry), sy = Math.sin(ry);
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+
+      const mX = [1, 0, 0,  0, cx, -sx,  0, sx, cx];
+      const mY = [cy, 0, sy,  0, 1, 0,  -sy, 0, cy];
+      const mZ = [cz, -sz, 0,  sz, cz, 0,  0, 0, 1];
+
+      ballState.rot = mulMat3(mulMat3(mZ, mulMat3(mY, mX)), ballState.rot);
+    }
+
+    function draw3DBall(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const r = w / 2 - 1.5;
+      const cx = w / 2;
+      const cy = h / 2;
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+      const m = ballState.rot;
+
+      const lx = -0.45, ly = -0.48, lz = 0.75;
+      const twoPi = Math.PI * 2;
+      const sector = twoPi / 3;
+
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const dx = (px - cx + 0.5) / r;
+          const dy = (py - cy + 0.5) / r;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 1.0) continue;
+
+          const edgeAlpha = d2 > 0.93 ? Math.max(0, (1.0 - d2) / 0.07) : 1.0;
+          const dz = Math.sqrt(Math.max(0, 1.0 - d2));
+
+          const bx = m[0] * dx + m[3] * dy + m[6] * dz;
+          const by = m[1] * dx + m[4] * dy + m[7] * dz;
+          const bz = m[2] * dx + m[5] * dy + m[8] * dz;
+
+          const phi = Math.atan2(by, bx);
+          const theta = Math.acos(Math.max(-1, Math.min(1, bz)));
+          const panelCoord = (phi + Math.sin(theta * 2.0) * 0.55) % sector;
+          const wrapped = panelCoord < 0 ? panelCoord + sector : panelCoord;
+          const band = Math.sin((wrapped / sector) * Math.PI);
+          const isBlue = band > 0.72;
+
+          let cr = 255, cg = 212, cb = 0;
+          if (isBlue) {
+            cr = 22; cg = 56; cb = 156;
+          }
+
+          const ndl = Math.max(0, dx * lx + dy * ly + dz * lz);
+          const shade = 0.38 + 0.68 * ndl;
+          const spec = Math.pow(Math.max(0, dz * 0.85 + ndl * 0.3 - 0.15), 16) * 34;
+
+          const idx = (py * w + px) * 4;
+          data[idx]     = Math.min(255, cr * shade + spec);
+          data[idx + 1] = Math.min(255, cg * shade + spec);
+          data[idx + 2] = Math.min(255, cb * shade + spec);
+          data[idx + 3] = Math.round(edgeAlpha * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function animateBalls(now) {
+      if (!ballState.lastTime) {
+        ballState.lastTime = now;
+        pickRandomBallDirection(now);
+      }
+      const dt = Math.min(0.05, (now - ballState.lastTime) / 1000);
+      ballState.lastTime = now;
+
+      if (now >= ballState.nextChangeTime) {
+        pickRandomBallDirection(now);
+      }
+
+      const ease = Math.min(1, dt * 1.4);
+      ballState.vx += (ballState.tvx - ballState.vx) * ease;
+      ballState.vy += (ballState.tvy - ballState.vy) * ease;
+      ballState.vz += (ballState.tvz - ballState.vz) * ease;
+
+      stepBallRotation(dt);
+
+      if (match.home.serve) draw3DBall('canvas-ball-home');
+      if (match.away.serve) draw3DBall('canvas-ball-away');
+
+      requestAnimationFrame(animateBalls);
+    }
+
+    function uploadFlagImage(side, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (match[side].customFlag && match[side].customFlag.startsWith('blob:')) {
+        URL.revokeObjectURL(match[side].customFlag);
+      }
+      match[side].customFlag = URL.createObjectURL(file);
+      match[side].customFlagName = file.name;
+      syncUploadLabel(side);
+      render();
+    }
+
+    function clearFlagImage(side) {
+      if (match[side].customFlag && match[side].customFlag.startsWith('blob:')) {
+        URL.revokeObjectURL(match[side].customFlag);
+      }
+      match[side].customFlag = '';
+      match[side].customFlagName = '';
+      const input = document.getElementById(`input-${side}-flag-file`);
+      if (input) input.value = '';
+      syncUploadLabel(side);
+      render();
+    }
+
+    function syncUploadLabel(side) {
+      const label = document.getElementById(`upload-label-${side}`);
+      const input = document.getElementById(`input-${side}-flag-file`);
+      if (!label || !input) return;
+      const text = match[side].customFlagName || 'อัปโหลดรูปธง/โลโก้';
+      label.childNodes[0].nodeValue = text + ' ';
+    }
+
+    function renderFlag(side, code) {
+      const inner = document.getElementById(`flag-${side}-inner`);
+      if (match[side].customFlag) {
+        inner.innerHTML = `<img class="custom-flag-img" src="${match[side].customFlag}" alt="${match[side].name}" />`;
+        return;
+      }
+      const clean = (code || '').trim().toLowerCase();
+      if (VIVID_FLAGS[clean]) {
+        inner.innerHTML = VIVID_FLAGS[clean];
+      } else if (clean.length === 2) {
+        inner.innerHTML = `<img src="https://flagcdn.com/w320/${clean}.png" alt="${clean.toUpperCase()}" crossorigin="anonymous" onerror="this.onerror=null;this.style.display='none';" />`;
+      } else {
+        inner.innerHTML = '';
+      }
+    }
+
+    function fitScoreboard() {
+      const bar = document.getElementById('vnl-bar');
+      const scaler = document.getElementById('vnl-scaler');
+      if (!bar || !scaler) return;
+      const available = window.innerWidth - 36;
+      const natural = bar.offsetWidth + 40;
+      const scale = Math.min(2.5, Math.max(0.45, available / natural));
+      scaler.style.transform = `scale(${scale})`;
+      const wrapper = document.getElementById('scoreboard-wrapper');
+      wrapper.style.minHeight = `${Math.ceil((bar.offsetHeight + 48) * scale)}px`;
+    }
+
+    function setStageMode(mode) {
+      document.body.classList.remove('stage-studio', 'stage-greenscreen', 'stage-transparent');
+      document.getElementById('btn-stage-studio').classList.remove('active');
+      document.getElementById('btn-stage-green').classList.remove('active');
+      document.getElementById('btn-stage-trans').classList.remove('active');
+
+      if (mode === 'greenscreen') {
+        document.body.classList.add('stage-greenscreen');
+        document.getElementById('btn-stage-green').classList.add('active');
+      } else if (mode === 'transparent') {
+        document.body.classList.add('stage-transparent');
+        document.getElementById('btn-stage-trans').classList.add('active');
+      } else {
+        document.body.classList.add('stage-studio');
+        document.getElementById('btn-stage-studio').classList.add('active');
+      }
+    }
+
+    function toggleControlPanel(show) {
+      document.getElementById('control-panel').classList.toggle('hidden', !show);
+      document.getElementById('floating-show-btn').classList.toggle('visible', !show);
+    }
 
     function adjustStretch() {
       const rot = document.getElementById('slider-rotate').value;
@@ -318,30 +1291,143 @@
       document.documentElement.style.setProperty('--perspective-val', pers + 'px');
     }
 
+    function adjustFlagVibrancy() {
+      const sat = parseFloat(document.getElementById('slider-flag-sat').value);
+      const contrast = (1 + (sat - 1) * 0.34).toFixed(2);
+      const brightness = (1 + (sat - 1) * 0.16).toFixed(2);
+
+      document.getElementById('val-flag-sat').innerText = sat.toFixed(2) + 'x';
+      document.documentElement.style.setProperty('--flag-sat', sat);
+      document.documentElement.style.setProperty('--flag-contrast', contrast);
+      document.documentElement.style.setProperty('--flag-brightness', brightness);
+    }
+
+    function updateScoreUI(team, newScore) {
+      const container = document.getElementById(`pts-${team}-container`);
+      const prevScore = currentScores[team];
+      if (prevScore === newScore) return;
+
+      if (prevScore === -1 || newScore < prevScore) {
+        container.innerHTML = `<span class="current-score">${newScore}</span>`;
+      } else {
+        container.querySelectorAll('.anim-out-up').forEach(el => el.remove());
+        const oldElem = container.querySelector('.current-score:not(.anim-out-up)');
+        if (oldElem) {
+          oldElem.classList.remove('anim-in-up');
+          oldElem.classList.add('anim-out-up');
+          setTimeout(() => {
+            if (oldElem.parentNode === container) container.removeChild(oldElem);
+          }, 560);
+        }
+        const newElem = document.createElement('span');
+        newElem.className = 'current-score anim-in-up';
+        newElem.innerText = newScore;
+        container.appendChild(newElem);
+      }
+
+      currentScores[team] = newScore;
+    }
+
+    function updateMatchStateBadge() {
+      const badge = document.getElementById('match-state-badge');
+      const badgeText = badge.querySelector('span');
+      const hScore = match.home.score;
+      const aScore = match.away.score;
+      const hSets = match.home.sets;
+      const aSets = match.away.sets;
+      const target = (hSets === 2 && aSets === 2) ? 15 : 25;
+
+      badge.classList.remove('visible', 'state-deuce', 'state-setpoint', 'state-matchpoint');
+
+      if (hScore === aScore && hScore >= target - 1) {
+        badgeText.innerText = 'DEUCE';
+        badge.classList.add('visible', 'state-deuce');
+        return;
+      }
+
+      if (hScore > aScore && hScore >= target - 1) {
+        badgeText.innerText = (hSets === 2 ? 'MATCH POINT • ' : 'SET POINT • ') + match.home.name;
+        badge.classList.add('visible', hSets === 2 ? 'state-matchpoint' : 'state-setpoint');
+        return;
+      }
+
+      if (aScore > hScore && aScore >= target - 1) {
+        badgeText.innerText = (aSets === 2 ? 'MATCH POINT • ' : 'SET POINT • ') + match.away.name;
+        badge.classList.add('visible', aSets === 2 ? 'state-matchpoint' : 'state-setpoint');
+      }
+    }
+
+    function showChallenge(team, status) {
+      if (team) activeChallengeTeam = team;
+      const banner = document.getElementById('challenge-banner');
+      const pill = document.getElementById('challenge-team-pill');
+      const text = document.getElementById('challenge-status-text');
+
+      pill.innerText = match[activeChallengeTeam].name;
+
+      if (status === 'REQUESTED') {
+        banner.style.background = 'linear-gradient(95deg, #b45309 0%, #d97706 100%)';
+        banner.style.borderBottomColor = '#fde68a';
+        text.innerText = 'VIDEO CHALLENGE REQUESTED';
+      } else if (status === 'IN') {
+        banner.style.background = 'linear-gradient(95deg, #047857 0%, #059669 100%)';
+        banner.style.borderBottomColor = '#6ee7b7';
+        text.innerText = 'BALL IN • CHALLENGE SUCCESSFUL';
+      } else if (status === 'OUT') {
+        banner.style.background = 'linear-gradient(95deg, #047857 0%, #059669 100%)';
+        banner.style.borderBottomColor = '#6ee7b7';
+        text.innerText = 'BALL OUT • CHALLENGE SUCCESSFUL';
+      } else if (status === 'TOUCH') {
+        banner.style.background = 'linear-gradient(95deg, #047857 0%, #059669 100%)';
+        banner.style.borderBottomColor = '#6ee7b7';
+        text.innerText = 'BLOCK TOUCH • CHALLENGE SUCCESSFUL';
+      } else {
+        banner.style.background = 'linear-gradient(95deg, #9f1239 0%, #be123c 100%)';
+        banner.style.borderBottomColor = '#fda4af';
+        text.innerText = 'CHALLENGE UNSUCCESSFUL';
+      }
+
+      banner.classList.add('show');
+    }
+
+    function hideChallenge() {
+      document.getElementById('challenge-banner').classList.remove('show');
+    }
+
     function render() {
       document.getElementById('code-home').innerText = match.home.name;
       document.getElementById('code-away').innerText = match.away.name;
-      document.getElementById('flag-home').src = `https://flagcdn.com/w80/${match.home.country.toLowerCase()}.png`;
-      document.getElementById('flag-away').src = `https://flagcdn.com/w80/${match.away.country.toLowerCase()}.png`;
+      document.getElementById('chal-label-home').innerText = match.home.name;
+      document.getElementById('chal-label-away').innerText = match.away.name;
 
-      document.getElementById('pts-home').innerText = match.home.score;
-      document.getElementById('pts-away').innerText = match.away.score;
+      renderFlag('home', match.home.country);
+      renderFlag('away', match.away.country);
+
+      document.documentElement.style.setProperty('--home-jersey', match.home.jersey);
+      document.documentElement.style.setProperty('--away-jersey', match.away.jersey);
+
+      updateScoreUI('home', match.home.score);
+      updateScoreUI('away', match.away.score);
+
       document.getElementById('sets-home').innerText = match.home.sets;
       document.getElementById('sets-away').innerText = match.away.sets;
 
       document.getElementById('ball-home').classList.toggle('active', match.home.serve);
       document.getElementById('ball-away').classList.toggle('active', match.away.serve);
 
-      document.getElementById('code-home').classList.toggle('point-anim', match.lastScored === 'home');
-      document.getElementById('code-away').classList.toggle('point-anim', match.lastScored === 'away');
+      updateMatchStateBadge();
+      fitScoreboard();
     }
 
     function addPoint(team) {
       match[team].score++;
       match.home.serve = (team === 'home');
       match.away.serve = (team === 'away');
-      match.lastScored = team;
       render();
+    }
+
+    function togglePerspective(team) {
+      document.getElementById(`code-${team}`).classList.toggle('point-anim');
     }
 
     function minusPoint(team) { if (match[team].score > 0) { match[team].score--; render(); } }
@@ -350,15 +1436,75 @@
     function setServe(team) { match.home.serve = (team === 'home'); match.away.serve = (team === 'away'); render(); }
 
     function updateAllInfo() {
-      match.home.name = document.getElementById('input-home-name').value.trim().toUpperCase() || 'THA';
-      match.away.name = document.getElementById('input-away-name').value.trim().toUpperCase() || 'BRA';
-      match.home.country = document.getElementById('input-home-country').value.trim().toLowerCase() || 'th';
-      match.away.country = document.getElementById('input-away-country').value.trim().toLowerCase() || 'br';
+      match.home.name = document.getElementById('input-home-name').value.trim().toUpperCase() || 'BEL';
+      match.away.name = document.getElementById('input-away-name').value.trim().toUpperCase() || 'CUB';
+      match.home.country = document.getElementById('input-home-country').value.trim().toLowerCase() || 'be';
+      match.away.country = document.getElementById('input-away-country').value.trim().toLowerCase() || 'cu';
+      match.home.jersey = document.getElementById('input-home-jersey').value;
+      match.away.jersey = document.getElementById('input-away-jersey').value;
       render();
     }
 
-    function resetPoints() { match.home.score = 0; match.away.score = 0; match.lastScored = null; render(); }
-    function resetAll() { match.home.score = 0; match.away.score = 0; match.home.sets = 0; match.away.sets = 0; match.lastScored = null; render(); }
+    function resetPoints() { match.home.score = 0; match.away.score = 0; render(); }
+
+    function swapSides() {
+      const tempMatch = { ...match.home };
+      match.home = { ...match.away };
+      match.away = tempMatch;
+
+      document.getElementById('input-home-name').value = match.home.name;
+      document.getElementById('input-home-country').value = match.home.country;
+      document.getElementById('input-home-jersey').value = match.home.jersey;
+
+      document.getElementById('input-away-name').value = match.away.name;
+      document.getElementById('input-away-country').value = match.away.country;
+      document.getElementById('input-away-jersey').value = match.away.jersey;
+
+      syncUploadLabel('home');
+      syncUploadLabel('away');
+
+      const homeCode = document.getElementById('code-home');
+      const awayCode = document.getElementById('code-away');
+      const homeHas3D = homeCode.classList.contains('point-anim');
+      const awayHas3D = awayCode.classList.contains('point-anim');
+      homeCode.classList.toggle('point-anim', awayHas3D);
+      awayCode.classList.toggle('point-anim', homeHas3D);
+
+      if (activeChallengeTeam === 'home') activeChallengeTeam = 'away';
+      else if (activeChallengeTeam === 'away') activeChallengeTeam = 'home';
+
+      currentScores.home = -1;
+      currentScores.away = -1;
+      document.getElementById('pts-home-container').innerHTML = `<span class="current-score">${match.home.score}</span>`;
+      document.getElementById('pts-away-container').innerHTML = `<span class="current-score">${match.away.score}</span>`;
+      currentScores.home = match.home.score;
+      currentScores.away = match.away.score;
+
+      const banner = document.getElementById('challenge-banner');
+      if (banner.classList.contains('show')) {
+        document.getElementById('challenge-team-pill').innerText = match[activeChallengeTeam].name;
+      }
+
+      render();
+    }
+
+    function resetAll() {
+      match.home.score = 0; match.away.score = 0;
+      match.home.sets = 0; match.away.sets = 0;
+      clearFlagImage('home');
+      clearFlagImage('away');
+      document.getElementById('code-home').classList.remove('point-anim');
+      document.getElementById('code-away').classList.remove('point-anim');
+      hideChallenge();
+      render();
+    }
+
+    window.addEventListener('resize', fitScoreboard);
+    window.addEventListener('load', () => {
+      render();
+      fitScoreboard();
+      requestAnimationFrame(animateBalls);
+    });
 
     render();
   </script>
